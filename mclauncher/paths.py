@@ -3,8 +3,11 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
+
+from . import VERSION
 
 
 def _xdg(variable, fallback):
@@ -18,6 +21,20 @@ LOGS = DATA / "logs"
 KEY = DATA / "keys" / "33ec8436-5a0e-4f0d-b1ce-3f29c3955039.cik"
 SETTINGS = DATA / "settings.json"
 BOL_ENV = "MCLAUNCHER_BOL"
+
+
+def version():
+    """The release's version, or what git makes of it in a clone."""
+    repo = Path(__file__).resolve().parent.parent
+    if (repo / ".git").exists():
+        try:
+            return subprocess.run(
+                ["git", "-C", str(repo), "describe", "--tags", "--match",
+                 "[0-9]*.[0-9]*.[0-9]*"], capture_output=True, text=True,
+                timeout=5, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return VERSION
 
 
 def load_settings():

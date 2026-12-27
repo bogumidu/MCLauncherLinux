@@ -8,8 +8,9 @@ on Linux, and switch between them with one click.
 > that idea for Linux. The game itself runs through
 > [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux).
 >
-> **This project is vibe coded**: the code was written by an AI (Claude Code)
-> from a description of what it should do. Read it before you rely on it.
+> **Created with AI coding assistance.** This project is vibe coded: the code was
+> written with Claude Code from a description of what it should do. Read it
+> before you rely on it.
 
 ## Features
 
@@ -106,8 +107,8 @@ Only needed for `.msixvc` development builds (test-signed packages). Everything
 else works without it.
 
 Those packages are encrypted with a static **Content Instance Key (CIK)**.
-**No encryption keys are provided with this tool**, you'll have to find them
-yourself. Please do not ask for keys in issues.
+**No encryption keys are provided with this tool.** Please do not ask for keys
+in issues.
 
 - `33ec8436-5a0e-4f0d-b1ce-3f29c3955039.cik`: CIK used by SDK tools.
   Format: `[16 byte encryption key GUID][32 byte CIK]`
@@ -117,9 +118,18 @@ yourself. Please do not ask for keys in issues.
   SHA256: 855CCA97C85558AE8E5FF87D8EEDB44AE6B8510601EB71423178B80EF1A7FF7F
   ```
 
-Add it with menu ▸ *Add GDK test key…*, or when an import asks for it. The file
-name does not matter: the key itself is checked. See
-[XvdTool](https://github.com/emoose/xvdtool) for more about the format.
+When an import needs the key and there is none, the launcher offers two ways:
+
+- **Choose key file…**: use a `.cik` file you already have (also under menu ▸
+  *Add GDK test key…*). The file name does not matter: the key itself is checked.
+- **Agree and download**: find the key on your computer, in Microsoft's own GDK.
+  This downloads about 200 MB from Microsoft's GitHub, and deletes it afterwards.
+  Downloading means agreeing to the
+  [GDK licence](https://github.com/microsoft/GDK/blob/Main/LICENSE-EN-US.MD),
+  which restricts reverse engineering. Whether you may do this is for you to
+  check.
+
+See [XvdTool](https://github.com/emoose/xvdtool) for more about the format.
 
 Unpacking such a package needs free space of about twice its size. Without the
 key, extract the package on Windows and import the folder.
@@ -164,12 +174,12 @@ python3 -m unittest discover tests
 ### Releases
 
 Pushing a version tag builds the `.deb` and `.tar.gz` and publishes them as a
-GitHub release. The tag sets the version, and one like `v0.2.0-rc.1` becomes a
+GitHub release. The tag sets the version, and one like `0.2.0-rc.1` becomes a
 pre-release:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag 0.2.0
+git push origin 0.2.0
 ```
 
 To build the packages yourself, run `./build-packages.sh`. They go into `dist/`.

@@ -24,9 +24,16 @@ jobs:
           sudo apt-get install -y ./dist/*.deb ntfs-3g
           mclauncher-linux --help
 
+      - name: Check the version shown in About
+        run: |
+          shown=$(cd /usr/lib/mclauncher-linux && /usr/bin/python3 -c \
+            "from mclauncher import paths; print(paths.version())")
+          echo "$shown"
+          test "$shown" = "${GITHUB_REF_NAME#v}"
+
       # tests/test_bridge.py needs BedrockOnLinux, so it only runs locally.
       - name: Test
-        run: /usr/bin/python3 -m unittest -v tests.test_msixvc
+        run: /usr/bin/python3 -m unittest -v tests.test_msixvc tests.test_gdkkey
 
       - name: Publish the release
         env:

@@ -7,7 +7,7 @@ everything BedrockOnLinux prints goes to stderr, which is the operation's log.
 
     python3 bridge.py BOL_ROOT list [--refresh]
     python3 bridge.py BOL_ROOT install EDITION VERSION
-    python3 bridge.py BOL_ROOT import PATH
+    python3 bridge.py BOL_ROOT import PATH [--find-key]
     python3 bridge.py BOL_ROOT launch (EDITION VERSION | PATH)
     python3 bridge.py BOL_ROOT add-key FILE
     python3 bridge.py BOL_ROOT remove (EDITION VERSION | PATH)
@@ -28,7 +28,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from mclauncher import msixvc, paths  # noqa: E402
+from mclauncher import gdkkey, msixvc, paths  # noqa: E402
 
 EXE = "Minecraft.Windows.exe"
 MANIFESTS = ("appxmanifest.xml", "AppxManifest.xml")
@@ -72,8 +72,9 @@ def emit(event, **fields):
 class Progress:
     """progress(done, total), throttled; also where a cancel takes effect."""
 
-    def __init__(self, stop=Stopped):
+    def __init__(self, stop=Stopped, label=None):
         self.stop = stop
+        self.extra = {"label": label} if label else {}
         self.last = 0.0
 
     def __call__(self, done, total=0):
@@ -82,7 +83,8 @@ class Progress:
         now = time.monotonic()
         if now - self.last >= 0.2 or (total and done >= total):
             self.last = now
-            emit("progress", done=int(done or 0), total=int(total or 0))
+            emit("progress", done=int(done or 0), total=int(total or 0),
+                 **self.extra)
 
 
 # ------------------------------------------------------------- game folders
@@ -216,18 +218,26 @@ def extract_zip(source, dest, progress):
                     progress(done, total)
 
 
-def test_key():
+def test_key(staging, find):
+    if not paths.KEY.is_file() and find:
+        require_space(staging, gdkkey.SPACE)
+        store_key(gdkkey.find_key(
+            staging, Progress(label="Downloading from Microsoft"),
+            Progress(label="Looking for the test key")))
     if not paths.KEY.is_file():
         raise KeyNeeded(
             "This is a development package, encrypted with the test key of "
-            "Microsoft's GDK. Choose a .cik file with that key "
-            f"({msixvc.TEST_KEY}) to unpack it.")
+            "Microsoft's GDK. The launcher needs that key to unpack it "
+            f"({msixvc.TEST_KEY}).")
     return msixvc.read_key(paths.KEY)
 
 
 def cmd_add_key(path):
     """Keep the test key out of a key file, once it is known to be right."""
-    key = msixvc.read_key(path)
+    store_key(msixvc.read_key(path))
+
+
+def store_key(key):
     paths.KEY.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     staged = paths.KEY.with_suffix(".tmp")
     with open(os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600),
@@ -318,7 +328,7 @@ def cmd_install(edition_id, version):
     gamesetup.install_build_only(edition, version, Progress(Cancelled))
 
 
-def cmd_import(path):
+def cmd_import(path, find_key=False):
     source = Path(path).expanduser().resolve()
     if not source.exists():
         raise BridgeError(f"{source} does not exist.")
@@ -357,7 +367,7 @@ def cmd_import(path):
             elif msixvc.read_package(source).test_encrypted:
                 # Encrypted with the GDK's development key: there is no Store
                 # licence for it, so it is unpacked here.
-                key = test_key()
+                key = test_key(staging, find_key)
                 require_space(staging, int(source.stat().st_size * 2.1))
                 msixvc.extract(source, key, game, staging, Progress())
             else:
@@ -496,7 +506,7 @@ def main(argv=None):
         elif command == "install":
             cmd_install(*args)
         elif command == "import":
-            cmd_import(*args)
+            cmd_import(args[0], "--find-key" in args[1:])
         elif command == "launch":
             cmd_launch(root, *args)
         elif command == "add-key":

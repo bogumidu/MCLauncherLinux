@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from . import APP_ID, APP_NAME, VERSION, paths  # noqa: E402
+from . import APP_ID, APP_NAME, REPO_URL, gdkkey, paths  # noqa: E402
 from .jobs import Job, last_error  # noqa: E402
 
 BOL_URL = "https://github.com/Wyze3306/BedrockOnLinux"
@@ -394,13 +394,14 @@ class Window(Adw.ApplicationWindow):
         self.enqueue(item_key(item), "install",
                      [item["edition"], item["version"]], item["version"])
 
-    def start_import(self, path):
+    def start_import(self, path, *options):
         if self.bol is None:
             self.toast("BedrockOnLinux is needed to import a version")
         elif "import" in self.transfers:
             self.toast("Another import is still running")
         else:
-            self.enqueue("import", "import", [path], Path(path).name)
+            self.enqueue("import", "import", [path, *options],
+                         Path(path).name)
 
     def enqueue(self, key, kind, args, name):
         self.transfers[key] = {"kind": kind, "args": args, "name": name,
@@ -423,8 +424,9 @@ class Window(Adw.ApplicationWindow):
             if kind == "progress" and not state.get("cancelling"):
                 done, total = event["done"], event["total"]
                 state["fraction"] = min(done / total, 1) if total else None
-                verb = "Importing" if state["kind"] == "import" \
-                    else "Downloading and installing"
+                verb = event.get("label") or (
+                    "Importing" if state["kind"] == "import"
+                    else "Downloading and installing")
                 state["text"] = f"{verb}…" if not total else (
                     f"{verb}…  {human_size(done)} of {human_size(total)}")
             elif kind == "message" and not state.get("cancelling") \
@@ -497,13 +499,24 @@ class Window(Adw.ApplicationWindow):
         dialog.open(self, None, self.on_chosen, "open_finish")
 
     def ask_key(self, text, package):
-        dialog = Adw.AlertDialog(heading="Test key needed", body=text)
+        # Downloading the GDK already means agreeing to its licence, so this
+        # has to be said before, not after.
+        dialog = Adw.AlertDialog(heading="Test key needed", body=(
+            f"{text}\n\nChoose a .cik file, or let the launcher find the key in "
+            "Microsoft's GDK. That downloads about 200 MB from Microsoft. By "
+            "downloading you agree to the Microsoft GDK License."))
+        dialog.set_extra_child(Gtk.LinkButton(
+            uri=gdkkey.LICENSE_URL, label="Microsoft GDK License"))
         dialog.add_response("cancel", "Cancel")
         dialog.add_response("choose", "Choose key file…")
-        dialog.set_response_appearance("choose",
-                                       Adw.ResponseAppearance.SUGGESTED)
-        dialog.connect("response", lambda _d, answer: answer == "choose"
-                       and self.choose_key(package))
+        dialog.add_response("find", "Agree and download")
+
+        def on_response(_dialog, answer):
+            if answer == "choose":
+                self.choose_key(package)
+            elif answer == "find":
+                self.start_import(package, "--find-key")
+        dialog.connect("response", on_response)
         dialog.present(self)
 
     def choose_key(self, package=None):
@@ -680,11 +693,12 @@ class Window(Adw.ApplicationWindow):
     def about(self, *_):
         dialog = Adw.AboutDialog(
             application_name=APP_NAME, application_icon=APP_ID,
-            version=VERSION, license_type=Gtk.License.GPL_3_0_ONLY,
+            version=paths.version(), license_type=Gtk.License.GPL_3_0_ONLY,
             comments="Switch between Minecraft Bedrock versions on Linux.\n\n"
                      "Based on MCLauncher (mc-w10-version-launcher) by "
                      "MCMrARM and contributors. Vibe coded with Claude Code. "
                      "Not affiliated with Mojang or Microsoft.")
+        dialog.add_link("Source code on GitHub", REPO_URL)
         dialog.add_link("mc-w10-version-launcher", BASE_URL)
         dialog.add_link("BedrockOnLinux", BOL_URL)
         dialog.present(self)
