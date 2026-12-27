@@ -23,25 +23,43 @@ on Linux, and switch between them with one click.
 This tool does not help you pirate the game. Downloads come from Microsoft and
 need a Microsoft account that owns Minecraft for Windows.
 
-## Requirements
+## Install
 
-- [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux/releases/latest),
-  installed from its `.deb` or `.rpm`, or as a source checkout. Developed
-  against version 3.0.4.
-- Python 3.9 or newer, PyGObject, python-cryptography, GTK 4.10 and libadwaita
-  1.5 or newer:
+You need three things: BedrockOnLinux, a few system packages, and this launcher.
+
+### 1. BedrockOnLinux
+
+It runs the game, and is **not installed automatically**. Get it from
+[its releases](https://github.com/Wyze3306/BedrockOnLinux/releases/latest)
+(developed against version 3.0.4):
+
+- **Debian, Ubuntu, Mint:** `sudo apt install ./bedrock-on-linux_*_amd64.deb`
+- **Fedora:** `sudo dnf install ./bedrock-on-linux-*.x86_64.rpm`
+- **Others:** download the AppImage, run it once with `--appimage-extract`, then
+  choose the `squashfs-root` folder in this launcher under menu ▸ *Locate
+  BedrockOnLinux…*. A source checkout works the same way.
+
+The Flatpak is not supported, because its files cannot be used from outside the
+sandbox. The game also needs a graphics driver with Vulkan support.
+
+### 2. System packages
+
+**The `.deb` of this launcher installs these for you**, so skip this step if you
+use it. For the `.tar.gz` or a clone of this repository:
 
 | Distribution | Command |
 |---|---|
-| Ubuntu 24.04+, Mint 22+, Debian 13+ | `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cryptography` |
-| Fedora | `sudo dnf install python3-gobject gtk4 libadwaita python3-cryptography` |
-| Arch | `sudo pacman -S python-gobject gtk4 libadwaita python-cryptography` |
+| Ubuntu 24.04+, Mint 22+, Debian 13+ | `sudo apt install python3 python3-gi python3-cryptography gir1.2-gtk-4.0 gir1.2-adw-1` |
+| Fedora | `sudo dnf install python3 python3-gobject python3-cryptography gtk4 libadwaita` |
+| Arch | `sudo pacman -S python python-gobject python-cryptography gtk4 libadwaita` |
 
-**AppImage:** run it once with `--appimage-extract`, then choose the
-`squashfs-root` folder under menu ▸ *Locate BedrockOnLinux…*. The Flatpak is not
-supported, because its files cannot be used from outside the sandbox.
+| Package | Version | Used for |
+|---|---|---|
+| Python | 3.9 or newer | running the launcher |
+| PyGObject, GTK, libadwaita | GTK 4.10, libadwaita 1.5 or newer | the window |
+| python-cryptography | any recent | unpacking `.msixvc` files |
 
-## Install
+### 3. MCLauncher Linux
 
 **Debian, Ubuntu, Mint:** download the `.deb` from
 [Releases](https://github.com/bogumidu/MCLauncherLinux/releases) and
