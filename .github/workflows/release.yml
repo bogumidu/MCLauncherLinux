@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build packages
+        run: ./build-packages.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Install the .deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/*.deb ntfs-3g
+          mclauncher-linux --help
+
+      # tests/test_bridge.py needs BedrockOnLinux, so it only runs locally.
+      - name: Test
+        run: /usr/bin/python3 -m unittest -v tests.test_msixvc
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) prerelease=--prerelease ;;
+            *) prerelease= ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "MCLauncher Linux ${GITHUB_REF_NAME#v}" --generate-notes $prerelease

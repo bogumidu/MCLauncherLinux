@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .claude/settings.local.json
 *.cik
+dist/
+.claude/minecraft-linux-findings.md

@@ -43,7 +43,16 @@ supported, because its files cannot be used from outside the sandbox.
 
 ## Install
 
-Run it straight from this folder:
+**Debian, Ubuntu, Mint:** download the `.deb` from
+[Releases](https://github.com/bogumidu/MCLauncherLinux/releases) and
+double-click it, or run:
+
+```bash
+sudo apt install ./mclauncher-linux_*_all.deb    # remove: sudo apt remove mclauncher-linux
+```
+
+**Other distributions:** download and unpack the `.tar.gz`, or clone this
+repository. Run it straight from that folder:
 
 ```bash
 ./mclauncher-linux
@@ -133,6 +142,19 @@ Tests use the installed BedrockOnLinux with temporary folders:
 ```bash
 python3 -m unittest discover tests
 ```
+
+### Releases
+
+Pushing a version tag builds the `.deb` and `.tar.gz` and publishes them as a
+GitHub release. The tag sets the version, and one like `v0.2.0-rc.1` becomes a
+pre-release:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+To build the packages yourself, run `./build-packages.sh`. They go into `dist/`.
 
 ## Credits
 
