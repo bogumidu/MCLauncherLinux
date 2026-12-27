@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MCLauncher Linux
+Comment=Switch between Minecraft Bedrock versions
+Exec="@EXEC@"
+Icon=io.github.bogumidu.MCLauncherLinux
+Terminal=false
+Categories=Game;

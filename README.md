@@ -1,0 +1,155 @@
+# MCLauncher Linux
+
+Keep several versions of Minecraft Bedrock (the Windows edition) side by side
+on Linux, and switch between them with one click.
+
+> **Based on** [MCLauncher (mc-w10-version-launcher)](https://github.com/MCMrARM/mc-w10-version-launcher)
+> by MCMrARM and contributors, which does this on Windows. This is a rewrite of
+> that idea for Linux. The game itself runs through
+> [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux).
+>
+> **This project is vibe coded**: the code was written by an AI (Claude Code)
+> from a description of what it should do. Read it before you rely on it.
+
+## Features
+
+- **Releases**: stable versions, checked at every start and with the refresh
+  button. New ones get a "New" label.
+- **Preview**: the same for Minecraft Preview.
+- **Imported**: versions from your own files.
+- Old UWP releases (1.21.114 and older) can be shown from the menu. They run on
+  BedrockOnLinux's separate UWP engine.
+
+This tool does not help you pirate the game. Downloads come from Microsoft and
+need a Microsoft account that owns Minecraft for Windows.
+
+## Requirements
+
+- [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux/releases/latest),
+  installed from its `.deb` or `.rpm`, or as a source checkout. Developed
+  against version 3.0.4.
+- Python 3.9 or newer, PyGObject, python-cryptography, GTK 4.10 and libadwaita
+  1.5 or newer:
+
+| Distribution | Command |
+|---|---|
+| Ubuntu 24.04+, Mint 22+, Debian 13+ | `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cryptography` |
+| Fedora | `sudo dnf install python3-gobject gtk4 libadwaita python3-cryptography` |
+| Arch | `sudo pacman -S python-gobject gtk4 libadwaita python-cryptography` |
+
+**AppImage:** run it once with `--appimage-extract`, then choose the
+`squashfs-root` folder under menu ▸ *Locate BedrockOnLinux…*. The Flatpak is not
+supported, because its files cannot be used from outside the sandbox.
+
+## Install
+
+Run it straight from this folder:
+
+```bash
+./mclauncher-linux
+```
+
+Or install it for your user, with an app menu entry:
+
+```bash
+./install.sh              # remove again with ./install.sh --uninstall
+```
+
+## Use
+
+1. If a bar asks you to, sign in with the Microsoft account that owns
+   Minecraft. This sign-in is for downloading.
+2. Press **Download** on a version, then **Launch**. The first launch also sets
+   up the Windows environment, so it takes longer.
+3. For friends, servers and Realms, also sign in to Xbox Live: menu ▸ *Open
+   BedrockOnLinux*.
+
+### What can be imported
+
+| Source | Notes |
+|---|---|
+| `.msixvc` | Unpacked by the launcher itself. Needs a key, see [Required files](#required-files). |
+| Game folder | A folder with a decrypted `Minecraft.Windows.exe`, such as one extracted by MCLauncher on Windows. It is copied; the original is not changed. |
+| `.zip` | A zipped game folder. |
+| `.appx`, `.msix` | Old UWP versions, x64 only. |
+
+## Required files
+
+Only needed for `.msixvc` development builds (test-signed packages). Everything
+else works without it.
+
+Those packages are encrypted with a static **Content Instance Key (CIK)**.
+**No encryption keys are provided with this tool**, you'll have to find them
+yourself. Please do not ask for keys in issues.
+
+- `33ec8436-5a0e-4f0d-b1ce-3f29c3955039.cik`: CIK used by SDK tools.
+  Format: `[16 byte encryption key GUID][32 byte CIK]`
+
+  ```
+  MD5:    C9E58F4E1DC611E110A849648DADCC9B
+  SHA256: 855CCA97C85558AE8E5FF87D8EEDB44AE6B8510601EB71423178B80EF1A7FF7F
+  ```
+
+Add it with menu ▸ *Add GDK test key…*, or when an import asks for it. The file
+name does not matter: the key itself is checked. See
+[XvdTool](https://github.com/emoose/xvdtool) for more about the format.
+
+Unpacking such a package needs free space of about twice its size. Without the
+key, extract the package on Windows and import the folder.
+
+### Assertions in development builds
+
+Development builds stop on assertions about Windows features that Wine does not
+have. When an imported build has that check, the launcher switches it off by
+changing one byte in its own copy of `Minecraft.Windows.exe`, and the row says
+"assertions off". That copy no longer stops on real assertion failures either,
+so do not use it to judge bugs. Public releases do not have this check and are
+not changed.
+
+## Good to know
+
+- **Worlds are shared between versions.** Removing a version keeps them, but a
+  world opened in a newer version may not open in an older one. Back up worlds
+  before you go back.
+- One version runs at a time. Closing the launcher does not close the game.
+- Launching a version also makes it the selected one in BedrockOnLinux.
+- Downloaded versions are stored by BedrockOnLinux in
+  `~/.local/share/bedrock-on-linux/games`, so both programs show them.
+- Imports, settings and logs are in `~/.local/share/mclauncher-linux`. Old UWP
+  imports are the exception: BedrockOnLinux keeps those with its own versions.
+- Your key is kept there too, in `keys`. Do not share or commit it.
+- If a game does not start, look at menu ▸ *Open logs*, then run
+  `bedrock-on-linux doctor`.
+
+## How it works
+
+`mclauncher/app.py` is the window. Each operation runs `mclauncher/bridge.py` in
+its own process, which calls BedrockOnLinux's Python code. That code is not a
+stable public interface, so a BedrockOnLinux update can break this launcher. All
+such calls are in `bridge.py`.
+
+Tests use the installed BedrockOnLinux with temporary folders:
+
+```bash
+python3 -m unittest discover tests
+```
+
+## Credits
+
+- [mc-w10-version-launcher](https://github.com/MCMrARM/mc-w10-version-launcher)
+  (GPL-3.0): the tool this is based on.
+- [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux) (MIT) and the
+  projects it builds on: downloading, unpacking and running the game.
+- [XvdTool](https://github.com/emoose/xvdtool): documentation of the `.msixvc`
+  format, which `mclauncher/msixvc.py` follows.
+- [GdkLinks](https://github.com/MinecraftBedrockArchiver/GdkLinks) and
+  [mc-w10-versiondb](https://github.com/MCMrARM/mc-w10-versiondb): the version
+  lists.
+
+## License
+
+[GNU General Public License v3.0](LICENSE), the same as
+mc-w10-version-launcher.
+
+Not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang
+Synergies AB. No game files are included.
